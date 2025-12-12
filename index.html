@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hand Cricket</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #52606d;
+      --accent: #2563eb;
+      --accent-soft: #e8f0ff;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --success: #047857;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 24px 16px 8px;
+      text-align: center;
+    }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    p { margin: 0; color: var(--muted); }
+    .layout {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 16px 32px;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+    }
+    .card h2, .card h3 {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button, input[type="text"] {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      color: var(--text);
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+    }
+    button.ghost {
+      background: transparent;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    input[type="text"] {
+      min-width: 180px;
+    }
+    .number-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .score {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--bg);
+    }
+    .score .label { color: var(--muted); font-size: 13px; }
+    .score .value { font-weight: 700; font-size: 20px; }
+    .muted { color: var(--muted); }
+    .log {
+      max-height: 260px;
+      overflow-y: auto;
+      margin: 0;
+      padding-left: 16px;
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 12px 0;
+    }
+    .flex-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .danger { color: var(--danger); }
+    .success { color: var(--success); }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Hand Cricket</h1>
+    <p>Play a quick two-innings hand cricket match vs the computer.</p>
+    <div class="row" style="justify-content:center; margin-top:10px;">
+      <input id="playerNameInput" type="text" placeholder="Enter your name" aria-label="Player name">
+      <button id="setNameBtn" class="ghost">Set Name</button>
+      <span class="muted">Player: <strong id="playerNameLabel">You</strong></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="flex-between">
+        <h2>Match Control</h2>
+        <div class="pill" id="statusBadge">Awaiting toss</div>
+      </div>
+
+      <h3>Toss</h3>
+      <div class="row">
+        <button class="ghost" data-toss="Heads">Heads</button>
+        <button class="ghost" data-toss="Tails">Tails</button>
+        <button id="spinBtn" class="primary">Spin Coin</button>
+        <span id="tossResult" class="muted"></span>
+      </div>
+      <div class="row" style="margin-top:8px;" id="batBowlRow" hidden>
+        <span class="muted">You won the toss:</span>
+        <button class="ghost" data-choice="bat">Bat</button>
+        <button class="ghost" data-choice="bowl">Bowl</button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="flex-between">
+        <div>
+          <h3>Current Turn</h3>
+          <div class="muted" id="turnInfo">Awaiting toss...</div>
+          <div class="muted" id="targetInfo"></div>
+        </div>
+        <button id="resetBtn" class="ghost">New Match</button>
+      </div>
+
+      <div class="scoreboard">
+        <div class="score">
+          <div class="label" id="userLabel">You</div>
+          <div class="value" id="userScore">0/0</div>
+        </div>
+        <div class="score">
+          <div class="label">Computer</div>
+          <div class="value" id="cpuScore">0/0</div>
+        </div>
+        <div class="score">
+          <div class="label">Innings</div>
+          <div class="value" id="inningsLabel">1st</div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:12px;">Choose Your Number (1-6)</h3>
+      <div class="number-grid" id="numberGrid">
+        <button data-num="1">1</button>
+        <button data-num="2">2</button>
+        <button data-num="3">3</button>
+        <button data-num="4">4</button>
+        <button data-num="5">5</button>
+        <button data-num="6">6</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">Computer picks after you choose. Numbers match = wicket.</div>
+    </section>
+
+    <aside class="card">
+      <h3>Player Analysis</h3>
+      <div class="scoreboard">
+        <div class="score">
+          <div class="label">Batting Runs / Balls</div>
+          <div class="value" id="batRunsBalls">0 / 0</div>
+        </div>
+        <div class="score">
+          <div class="label">Strike Rate</div>
+          <div class="value" id="strikeRate">0.0</div>
+        </div>
+        <div class="score">
+          <div class="label">Bowling Runs / Balls</div>
+          <div class="value" id="bowlRunsBalls">0 / 0</div>
+        </div>
+        <div class="score">
+          <div class="label">Economy</div>
+          <div class="value" id="economy">0.0</div>
+        </div>
+        <div class="score">
+          <div class="label">Outs</div>
+          <div class="value" id="outs">0</div>
+        </div>
+        <div class="score">
+          <div class="label">Wickets Taken</div>
+          <div class="value" id="wktsTaken">0</div>
+        </div>
+      </div>
+      <h4 style="margin:12px 0 8px;">Per-ball log</h4>
+      <ol class="log" id="analysisLog"></ol>
+      <hr class="divider">
+      <h3>Updates</h3>
+      <ol class="log" id="log"></ol>
+    </aside>
+  </main>
+
+  <script>
+    const state = {
+      phase: 'toss', // toss -> first -> second -> done
+      tossChoice: null,
+      tossWinner: null,
+      userBatsFirst: null,
+      innings: 1,
+      batting: null, // 'user' or 'cpu'
+      scores: { user: 0, cpu: 0 },
+      wickets: { user: 0, cpu: 0 },
+      target: null,
+      playerName: 'You',
+      analysis: {
+        battingRuns: 0,
+        battingBalls: 0,
+        outs: 0,
+        bowlingBalls: 0,
+        runsConceded: 0,
+        wickets: 0,
+        log: [],
+      },
+    };
+
+    const playerNameInput = document.getElementById('playerNameInput');
+    const setNameBtn = document.getElementById('setNameBtn');
+    const playerNameLabel = document.getElementById('playerNameLabel');
+    const userLabel = document.getElementById('userLabel');
+    const tossButtons = [...document.querySelectorAll('[data-toss]')];
+    const spinBtn = document.getElementById('spinBtn');
+    const tossResult = document.getElementById('tossResult');
+    const batBowlRow = document.getElementById('batBowlRow');
+    const batBowlButtons = [...document.querySelectorAll('[data-choice]')];
+    const numberGrid = document.getElementById('numberGrid');
+    const statusBadge = document.getElementById('statusBadge');
+    const turnInfo = document.getElementById('turnInfo');
+    const targetInfo = document.getElementById('targetInfo');
+    const userScoreEl = document.getElementById('userScore');
+    const cpuScoreEl = document.getElementById('cpuScore');
+    const inningsLabel = document.getElementById('inningsLabel');
+    const batRunsBalls = document.getElementById('batRunsBalls');
+    const strikeRate = document.getElementById('strikeRate');
+    const bowlRunsBalls = document.getElementById('bowlRunsBalls');
+    const economy = document.getElementById('economy');
+    const outs = document.getElementById('outs');
+    const wktsTaken = document.getElementById('wktsTaken');
+    const analysisLog = document.getElementById('analysisLog');
+    const logList = document.getElementById('log');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function setStatus(text) {
+      statusBadge.textContent = text;
+    }
+
+    function log(message) {
+      const li = document.createElement('li');
+      li.textContent = message;
+      logList.prepend(li);
+    }
+
+    function updateAnalysisUI() {
+      const a = state.analysis;
+      const sr = a.battingBalls ? ((a.battingRuns / a.battingBalls) * 100).toFixed(1) : '0.0';
+      const eco = a.bowlingBalls ? ((a.runsConceded * 6) / a.bowlingBalls).toFixed(1) : '0.0';
+      batRunsBalls.textContent = `${a.battingRuns} / ${a.battingBalls}`;
+      strikeRate.textContent = sr;
+      bowlRunsBalls.textContent = `${a.runsConceded} / ${a.bowlingBalls}`;
+      economy.textContent = eco;
+      outs.textContent = a.outs;
+      wktsTaken.textContent = a.wickets;
+      analysisLog.innerHTML = '';
+      a.log.forEach(entry => {
+        const li = document.createElement('li');
+        li.textContent = entry;
+        analysisLog.prepend(li);
+      });
+    }
+
+    function applyPlayerName(name) {
+      state.playerName = name || 'You';
+      playerNameLabel.textContent = state.playerName;
+      userLabel.textContent = state.playerName;
+      setTurnInfo();
+    }
+
+    function updateScores() {
+      userScoreEl.textContent = `${state.scores.user}/${state.wickets.user}`;
+      cpuScoreEl.textContent = `${state.scores.cpu}/${state.wickets.cpu}`;
+      inningsLabel.textContent = state.innings === 1 ? '1st' : '2nd';
+      targetInfo.textContent = state.target ? `Target: ${state.target}` : '';
+    }
+
+    function disableNumberGrid(disabled) {
+      numberGrid.querySelectorAll('button').forEach(btn => btn.disabled = disabled);
+    }
+
+    function setTurnInfo() {
+      if (state.phase === 'toss') {
+        turnInfo.textContent = 'Awaiting toss...';
+        return;
+      }
+      if (state.phase === 'done') {
+        return;
+      }
+      const battingSide = state.batting === 'user' ? `${state.playerName} is batting` : 'Computer is batting';
+      const inningsText = state.innings === 1 ? '1st innings' : '2nd innings';
+      turnInfo.textContent = `${inningsText}: ${battingSide}`;
+    }
+
+    function resetGame() {
+      const nameFromInput = playerNameInput.value.trim() || 'You';
+      applyPlayerName(nameFromInput);
+      state.phase = 'toss';
+      state.tossChoice = null;
+      state.tossWinner = null;
+      state.userBatsFirst = null;
+      state.innings = 1;
+      state.batting = null;
+      state.scores = { user: 0, cpu: 0 };
+      state.wickets = { user: 0, cpu: 0 };
+      state.target = null;
+      state.analysis = {
+        battingRuns: 0,
+        battingBalls: 0,
+        outs: 0,
+        bowlingBalls: 0,
+        runsConceded: 0,
+        wickets: 0,
+        log: [],
+      };
+      tossButtons.forEach(b => b.classList.remove('primary'));
+      batBowlButtons.forEach(b => b.classList.remove('primary'));
+      batBowlRow.hidden = true;
+      tossResult.textContent = '';
+      logList.innerHTML = '';
+      analysisLog.innerHTML = '';
+      setStatus('Awaiting toss');
+      turnInfo.textContent = 'Awaiting toss...';
+      targetInfo.textContent = '';
+      disableNumberGrid(true);
+      updateScores();
+      updateAnalysisUI();
+    }
+
+    function startFirstInnings() {
+      state.phase = 'first';
+      state.innings = 1;
+      state.batting = state.userBatsFirst ? 'user' : 'cpu';
+      setStatus('In play');
+      setTurnInfo();
+      disableNumberGrid(false);
+      log(`1st innings starts. ${state.batting === 'user' ? 'You bat first.' : 'Computer bats first.'}`);
+    }
+
+    function startSecondInnings() {
+      state.phase = 'second';
+      state.innings = 2;
+      state.batting = state.userBatsFirst ? 'cpu' : 'user';
+      state.target = (state.batting === 'user' ? state.scores.cpu : state.scores.user) + 1;
+      setStatus('Chase is on');
+      setTurnInfo();
+      log('Innings change. Target set to ' + state.target);
+    }
+
+    function endMatch() {
+      state.phase = 'done';
+      disableNumberGrid(true);
+      const user = state.scores.user;
+      const cpu = state.scores.cpu;
+      let result;
+      if (user > cpu) result = 'You win!';
+      else if (cpu > user) result = 'Computer wins.';
+      else result = 'Match tied.';
+      setStatus('Match over');
+      turnInfo.textContent = result;
+      log(result);
+    }
+
+    function checkChaseEnd() {
+      if (state.phase !== 'second') return false;
+      const target = state.target;
+      if (state.batting === 'user' && state.scores.user >= target) {
+        log('You chased down the target!');
+        endMatch();
+        return true;
+      }
+      if (state.batting === 'cpu' && state.scores.cpu >= target) {
+        log('Computer chased down the target.');
+        endMatch();
+        return true;
+      }
+      return false;
+    }
+
+    function endInnings() {
+      if (state.innings === 1) {
+        startSecondInnings();
+      } else {
+        endMatch();
+      }
+    }
+
+    function playTurn(userNumber) {
+      if (state.phase === 'toss' || state.phase === 'done') return;
+      const cpuNumber = Math.floor(Math.random() * 6) + 1;
+      const battingSide = state.batting;
+      const bowlingSide = battingSide === 'user' ? 'cpu' : 'user';
+
+      log(`${state.playerName} chose ${userNumber}. Computer chose ${cpuNumber}.`);
+
+      const userIsBatting = battingSide === 'user';
+      const userIsBowling = bowlingSide === 'user';
+
+      if (userIsBatting) state.analysis.battingBalls += 1;
+      if (userIsBowling) state.analysis.bowlingBalls += 1;
+
+      if (userNumber === cpuNumber) {
+        state.wickets[battingSide] += 1;
+        if (userIsBatting) state.analysis.outs += 1;
+        if (userIsBowling) state.analysis.wickets += 1;
+        log(`${battingSide === 'user' ? state.playerName : 'Computer'} is OUT!`);
+        if (state.wickets[battingSide] >= 5) {
+          log('All wickets down. Innings over.');
+          updateScores();
+          updateAnalysisUI();
+          state.analysis.log.unshift(`Innings ${state.innings} - ${userIsBatting ? 'Bat' : 'Bowl'}: ${userNumber}/${cpuNumber} - Wicket`);
+          state.analysis.log = state.analysis.log.slice(0, 50);
+          endInnings();
+          return;
+        }
+      } else {
+        if (userIsBatting) {
+          state.scores.user += userNumber;
+          state.analysis.battingRuns += userNumber;
+        } else {
+          state.scores.cpu += cpuNumber;
+          if (userIsBowling) state.analysis.runsConceded += cpuNumber;
+        }
+      }
+
+      updateScores();
+      state.analysis.log.unshift(`Innings ${state.innings} - ${userIsBatting ? 'Bat' : 'Bowl'}: ${userNumber}/${cpuNumber} ${userNumber === cpuNumber ? '- Wicket' : ''}`);
+      state.analysis.log = state.analysis.log.slice(0, 50);
+      updateAnalysisUI();
+
+      if (checkChaseEnd()) return;
+
+      if (state.phase === 'second' && state.wickets[battingSide] >= 5) {
+        endMatch();
+        return;
+      }
+
+      state.batting = battingSide; // unchanged, but explicit
+    }
+
+    tossButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tossChoice = btn.dataset.toss;
+        tossButtons.forEach(b => b.classList.remove('primary'));
+        btn.classList.add('primary');
+        tossResult.textContent = `You chose ${state.tossChoice}. Click Spin Coin.`;
+      });
+    });
+
+    spinBtn.addEventListener('click', () => {
+      if (!state.tossChoice) {
+        tossResult.textContent = 'Pick Heads or Tails first.';
+        return;
+      }
+      const coin = Math.random() < 0.5 ? 'Heads' : 'Tails';
+      const userWins = coin === state.tossChoice;
+      state.tossWinner = userWins ? 'user' : 'cpu';
+      tossResult.textContent = `Coin: ${coin}. ${userWins ? 'You win the toss.' : 'Computer wins the toss.'}`;
+      log(`Toss result: ${coin}. ${userWins ? 'You win.' : 'Computer wins.'}`);
+      if (userWins) {
+        batBowlRow.hidden = false;
+      } else {
+        batBowlRow.hidden = true;
+        state.userBatsFirst = Math.random() < 0.5 ? false : true;
+        log(`Computer chooses to ${state.userBatsFirst ? 'bowl' : 'bat'} first.`);
+        startFirstInnings();
+      }
+    });
+
+    batBowlButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.userBatsFirst = btn.dataset.choice === 'bat';
+        batBowlButtons.forEach(b => b.classList.remove('primary'));
+        btn.classList.add('primary');
+        batBowlRow.hidden = true;
+        log(`You choose to ${state.userBatsFirst ? 'bat' : 'bowl'} first.`);
+        startFirstInnings();
+      });
+    });
+
+    numberGrid.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playTurn(Number(btn.dataset.num));
+      });
+    });
+
+    resetBtn.addEventListener('click', resetGame);
+
+    setNameBtn.addEventListener('click', () => {
+      const name = playerNameInput.value.trim() || 'You';
+      applyPlayerName(name);
+      log(`Player name set to ${name}.`);
+    });
+
+    // initial state
+    disableNumberGrid(true);
+    updateAnalysisUI();
+  </script>
+</body>
+</html>
+
